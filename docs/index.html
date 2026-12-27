@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A file system in memory, in C</title>
+<meta name="description" content="A 2017 C exam project, an in-memory file system, next to its 2026 rewrite. Type commands in your browser and watch folders and files appear.">
+<link rel="canonical" href="https://lucagenoni.github.io/simple-file-system/">
+<meta name="theme-color" content="#0f2738">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A file system in memory, in C">
+<meta property="og:description" content="Type create_dir, write, find into a 2017 C program and its 2026 rewrite, both running in your browser, and watch the tree they keep in memory.">
+<meta property="og:url" content="https://lucagenoni.github.io/simple-file-system/">
+<meta property="og:image" content="https://lucagenoni.github.io/simple-file-system/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A terminal next to the tree of folders and files it created.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- base:tema -->
+<link rel="stylesheet" href="base/tema.css">
+<!-- /base:tema -->
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<!-- base:barra -->
+<header class="home-bar">
+  <nav aria-label="Portfolio">
+    <a class="home" href="https://github.com/LucaGenoni">Luca Genoni</a>
+    <ul>
+      <li><a href="https://github.com/LucaGenoni?tab=repositories">All projects</a></li>
+      <li><a href="https://github.com/LucaGenoni">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+<!-- /base:barra -->
+<header class="intro">
+  <h1>A file system in memory, in C</h1>
+  <p class="lead">A program that keeps folders and files only in RAM and takes one command per line. Type to it and watch the tree change.</p>
+  <p class="links"><a href="https://github.com/LucaGenoni/simple-file-system">Source code and details</a></p>
+  <dl class="sheet">
+    <div><dt>Author</dt><dd>Luca Genoni</dd></div>
+    <div><dt>Course</dt><dd>Algorithms and Principles of Computer Science, Politecnico di Milano</dd></div>
+    <div><dt>Year</dt><dd>2017, rewritten in 2026</dd></div>
+    <div><dt>Written in</dt><dd>C99, compiled to WebAssembly</dd></div>
+  </dl>
+</header>
+
+<noscript><p class="warning">The terminal needs JavaScript.</p></noscript>
+
+<main>
+<section id="terminal" aria-label="Terminal">
+  <div class="setup">
+    <fieldset class="versions">
+      <legend class="visually-hidden">Version</legend>
+      <label><input type="radio" name="version" value="2017"><span>2017</span></label>
+      <label><input type="radio" name="version" value="2026" checked><span>2026</span></label>
+    </fieldset>
+    <button id="example" type="button">Play an example</button>
+    <button id="mistakes" type="button">Play some mistakes</button>
+    <button id="reset" type="button">Start empty</button>
+  </div>
+
+  <div class="stage">
+    <div class="console">
+      <div id="transcript" class="transcript" role="log" aria-live="polite" tabindex="0" aria-label="Commands and answers"></div>
+      <form id="prompt" class="prompt" autocomplete="off">
+        <label for="command" class="visually-hidden">Command</label>
+        <span aria-hidden="true">&gt;</span>
+        <input id="command" name="command" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="send" placeholder="create_dir /films">
+        <button type="submit" class="primary">Run</button>
+      </form>
+      <div id="suggest" class="suggest" role="group" aria-label="Suggestions"></div>
+    </div>
+    <div class="memory" role="region" aria-labelledby="memory-title">
+      <h2 id="memory-title">In memory</h2>
+      <div id="explorer"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="commands-title">
+  <h2 id="commands-title">Commands</h2>
+  <dl id="commands" class="commands">
+    <div><dt><button type="button">create_dir /a</button></dt><dd>new folder</dd></div>
+    <div><dt><button type="button">create /a/f</button></dt><dd>new empty file</dd></div>
+    <div><dt><button type="button">write /a/f "text"</button></dt><dd>replace the content</dd></div>
+    <div><dt><button type="button">read /a/f</button></dt><dd>print the content</dd></div>
+    <div><dt><button type="button">find f</button></dt><dd>every path with that name</dd></div>
+    <div><dt><button type="button">delete /a/f</button></dt><dd>remove a file or an empty folder</dd></div>
+    <div><dt><button type="button">delete_r /a</button></dt><dd>remove with everything inside</dd></div>
+  </dl>
+  <p>The program answers <code>ok</code> or <code>no</code>; a <code>read</code> prints the text after <code>contenuto</code>, Italian for content. The reason after a <code>no</code> is added by this page, from what the program says it holds.</p>
+</section>
+
+<section aria-labelledby="results-title">
+  <h2 id="results-title">2017 and 2026, measured</h2>
+  <p>In 2017 every folder keeps its children in sorted lists and reads them one by one. In 2026 every folder has a hash table. The new version is faster, the old one uses less memory.</p>
+  <div class="results">
+    <div>
+      <h3>Time on four worst cases</h3>
+      <dl class="bars">
+        <div><dt>One folder with 1,024 long names</dt>
+          <dd><span class="bar old" style="--w:53.9%"></span>2017: 110 ms</dd>
+          <dd><span class="bar new" style="--w:6.9%"></span>2026: 14 ms</dd></div>
+        <div><dt>100 levels of 100 folders</dt>
+          <dd><span class="bar old" style="--w:100.0%"></span>2017: 204 ms</dd>
+          <dd><span class="bar new" style="--w:7.4%"></span>2026: 15 ms</dd></div>
+        <div><dt>Files of up to 200,000 characters</dt>
+          <dd><span class="bar old" style="--w:26.0%"></span>2017: 53 ms</dd>
+          <dd><span class="bar new" style="--w:5.9%"></span>2026: 12 ms</dd></div>
+        <div><dt>300 finds in 20,000 files and folders</dt>
+          <dd><span class="bar old" style="--w:68.6%"></span>2017: 140 ms</dd>
+          <dd><span class="bar new" style="--w:51.5%"></span>2026: 105 ms</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h3>Memory</h3>
+      <table>
+        <thead><tr><th scope="col">Bytes for each</th><th scope="col">2017</th><th scope="col">2026</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">empty file or folder</th><td>47.5</td><td>69.7</td></tr>
+          <tr><th scope="row">character of content, at the peak</th><td>1.07</td><td>2.05</td></tr>
+        </tbody>
+      </table>
+      <h3>Tests</h3>
+      <p>Both versions pass the seven tests of the course and 5,000 random sessions checked against a separate model of the specification. The <a href="https://github.com/LucaGenoni/simple-file-system#readme">README</a> has the details and how to run them.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Luca Genoni, 2017. Rewritten in 2026.</p>
+</footer>
+</body>
+</html>

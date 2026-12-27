@@ -1,5 +1,5 @@
 /*******************************************************************************
-  File system.c è il programma di gestione cartelle e file creato per l'esame
+  Simple_fs.c Ã¨ il programma di gestione cartelle e file creato per l'esame
   pratico di API
 
   Richieste:
@@ -20,15 +20,16 @@
   Risultato mostrato in output.
   Librerie standard.
   
-  Alla riga 1357 e 1358 c'è la possibilità di inserire un Test da file
+  2026: per provare un test da file basta reindirizzare l'input:
+        ./fs < TEST/vines.in > output.out
 
 ********************************************************************************
 ********************************************************************************
 
   Prime osservazioni:
-        è più comodo utilizzare il getchar piuttosto che un gets/scanf,
+        Ã¨ piÃ¹ comodo utilizzare il getchar piuttosto che un gets/scanf,
         in questo modo non devo leggere tutta la stringa, ma la leggo a pezzi.
-        prima il comando, poi la 1° cartella, 2° e così via
+        prima il comando, poi la 1Â° cartella, 2Â° e cosÃ¬ via
 
         tutte le istruzioni devono rispettare questa forma:
               exit: exit\n
@@ -36,18 +37,18 @@
               write: write /percorso/nome "contenuto"\n
               altri: comando /percorso/nome\n
         se vengono scritti male si scrive "no"
-        NB è accettato devono essere accettati gruppi di spazi tra il comando, percorso e contenuto
+        NB Ã¨ accettato devono essere accettati gruppi di spazi tra il comando, percorso e contenuto
 
-        è troppo complicato farne una sola visto che le grammatiche sono diverse!
+        Ã¨ troppo complicato farne una sola visto che le grammatiche sono diverse!
 
         ho fatto una struttura controlli per capire meglio i ritorni delle funzioni
 
-        il contenuto è potenzialmente infinito, serve una struttura per gestire
-        questo problema, un tempo mi ricordo che se i messaggi avevano più di
+        il contenuto Ã¨ potenzialmente infinito, serve una struttura per gestire
+        questo problema, un tempo mi ricordo che se i messaggi avevano piÃ¹ di
         255 caratteri, il cellulare divideva il messaggio in due potrei
         utilizzare un metodo simile per potenzialmente accettare un contenuto
         infinito.
-        utilizzo un metodo simile il 256° carattere è sempre \0
+        utilizzo un metodo simile il 256Â° carattere Ã¨ sempre \0
 
         qualsiasi pointer occupa 4 byte, almeno nel mio pc
 
@@ -55,14 +56,14 @@
         visto che devo controllare che non ci siano doppioni
         vuol dire che devo controllare tutti i nomi dei figli
         ma se io li creo in ordine non ho bisogno di controllare tutti i nomi dei figli
-        a meno che non creo una funzione hashing o la risorsa è maggiore di tutte le altre
+        a meno che non creo una funzione hashing o la risorsa Ã¨ maggiore di tutte le altre
         in teoria visto che i figli sono massimo 1024
-        controllare 1024 nomi è una complessità temporale costante
+        controllare 1024 nomi Ã¨ una complessitÃ  temporale costante
 
 
 
         utilizzando una lista normale(e non uan tabella hash o alberi binari particolari)
-        è molto più facile eseguire la find perchè appena trovo una corrispondenza posso scriverla (i test sono spesso anche in ordine alfabetico)
+        Ã¨ molto piÃ¹ facile eseguire la find perchÃ¨ appena trovo una corrispondenza posso scriverla (i test sono spesso anche in ordine alfabetico)
         e risparmio spazio in memoria
 ********************************************************************************
 ********************************************************************************
@@ -80,9 +81,9 @@
                    definizione costanti massime di default
 *******************************************************************************/
 
-#define MAXLUNG 255 // partendo da 1 il 256° è \0, partendo da 0 255° è \0
-#define MAXALT 255 // lo 0 è dedicato alla cartella radice
-#define MAXFIGLI 1024 //prima avevo impostato <= nella creazione delle cartelle e file ma ne crava una in più
+#define MAXLUNG 255 // partendo da 1 il 256Â° Ã¨ \0, partendo da 0 255Â° Ã¨ \0
+#define MAXALT 255 // lo 0 Ã¨ dedicato alla cartella radice
+#define MAXFIGLI 1024 //prima avevo impostato <= nella creazione delle cartelle e file ma ne crava una in piÃ¹
 #define BLOCCO 255 //grandezza massima di ogni pezzo di contenuto convenienza con unsigned char
 
 
@@ -96,11 +97,11 @@ typedef struct n_figli{
         unsigned  c:11;				//occupa 11 per sapere se ci sono cartelle figlie
         unsigned  f:11;				//occupa 11 per sapere se ci sono file figlie
         unsigned non_usato:10;		//10 bit non usati ma occupati per riempire la PAROLA del processore
-        }t_figli;					//in teoria occupa 3 byte, ma in pratica ne occupa 4 :/ il calcolatore funziona così, a parole (potenze di 2)
+        }t_figli;					//in teoria occupa 3 byte, ma in pratica ne occupa 4 :/ il calcolatore funziona cosÃ¬, a parole (potenze di 2)
         
 typedef struct _blocco_c{                    //un blocco di contenuto, da 255 caratteri
-        char *con;                           //*nom=pointer a nome ln=lungezza nome *c= ponter a contenuto                                    //nc=lunghezza contenuto
-        struct _blocco_c *next;              //*f=ponter a file fratelli
+        char *con;                           //*con=pointer al contenuto del blocco
+        struct _blocco_c *next;              //*next=pointer al blocco successivo
         }t_blocco;
         
 typedef struct _percorso{
@@ -111,15 +112,15 @@ typedef struct _percorso{
 
 typedef struct _cartella{
         char *nom;                          //*nom= pointer a nome ln= lunghezza nome pointer
-        unsigned char ln;                   // ln= numero caratteri, non è compreso \0 ogni volta bisogna aggiungerlo
+        unsigned int ln;                    // ln= numero caratteri + 1; 2026: era unsigned char, un nome di 255 caratteri dava 0
         t_figli nf;                          //nf=struttura per numero figli         2byte
-        struct _cartella *f,*fc;          //p=padre f=fratelli fc=figli cartelle  3xponiter a lista cartelle
+        struct _cartella *f,*fc;          //f=fratelli fc=figli cartelle  3xponiter a lista cartelle
         struct _file *ff;                    //ff=figli file                         ponter a lista file
         } t_cartella ;
 
 typedef struct _file{
         char *nom;                       //*nom=pointer a nome ln=lungezza nome *c= ponter a contenuto
-        unsigned char ln;                // ln= numero caratteri, non è compreso \0 ogni volta bisogna aggiungerlo
+        unsigned int ln;                 // ln= numero caratteri + 1; 2026: era unsigned char, un nome di 255 caratteri dava 0
         long unsigned int nc;                              //nc=lunghezza contenuto
         struct _file *f;                     //*f=ponter a file fratelli
         struct _blocco_c *c;
@@ -133,7 +134,7 @@ t_cartella* trova_fratello_c(t_cartella*, char*);
 t_file* trova_fratello_f(t_file*, char*);
 
 /* 
-	trim from standardin
+	trim from stdin
 	char readed		return
 	'/'				CONTINUA
     '"'				VIRGOLETTE
@@ -144,14 +145,14 @@ controlli free_spazi();
 
 /* INPUT_COMANDO
         n=0
-        ciclo fino a raggiungere 15 sono stato già buono visto che il comando più lungo è create_dir con 10 caratteri +1 per la conclusione quindi 11
-              prendi il carattere se è
+        ciclo fino a raggiungere 11, visto che il comando piÃ¹ lungo Ã¨ create_dir con 10 caratteri +1 per la conclusione quindi 11
+              prendi il carattere se Ã¨
               \n
-                     l'input è vuoto         VUOTOFINALE
-                     l'input è pieno         TRUE
+                     l'input Ã¨ vuoto         VUOTOFINALE
+                     l'input Ã¨ pieno         TRUE
               ' '
-                     l'input è vuoto         VUOTO
-                     l'input è pieno         SPAZIO
+                     l'input Ã¨ vuoto         VUOTO
+                     l'input Ã¨ pieno         SPAZIO
               LETTERE MINUSCOLE + _
                      inseriscile nella stinga alla posizione n
                      incrementa n
@@ -167,16 +168,16 @@ controlli input_comando(char *);
         n=0
         ciclo fino <= MAXLUNG quindi arriva a 255 se inserisce un carattere finale ok, se no esce dal giro e restituisce false.
                               si poteva fare anche unsigned char, ma dopo dovevo controllare il carattere conclusivo fuori dal ciclo
-              prendi il carattere se è
+              prendi il carattere se Ã¨
               \n
-                     l'input è vuoto         VUOTOFINALE
-                     l'input è pieno         TRUE
+                     l'input Ã¨ vuoto         VUOTOFINALE
+                     l'input Ã¨ pieno         TRUE
               ' '
-                     l'input è vuoto         VUOTO
-                     l'input è pieno         SPAZIO
+                     l'input Ã¨ vuoto         VUOTO
+                     l'input Ã¨ pieno         SPAZIO
               '/'
-                     l'input è vuoto         VUOTOTRATTO
-                     l'input è pieno         CONTINUA
+                     l'input Ã¨ vuoto         VUOTOTRATTO
+                     l'input Ã¨ pieno         CONTINUA
               LETTERE MINUSCOLE e MAIUSCOLE e minuscole
                      inseriscile nella stinga alla posizione n
                      incrementa n
@@ -202,16 +203,16 @@ t_file* trova_fratello_f(t_file *, char *);
 /*cancella contenuto di un file
            procedimento: ricevi il blocco
                          libera i caratteri del blocco
-                         segna il ponter al 2°blocco
-                         libera il 1°blocco
-                         se il 2°blocco non è NULL richiama la funzione*/
+                         segna il ponter al 2Â°blocco
+                         libera il 1Â°blocco
+                         se il 2Â°blocco non Ã¨ NULL richiama la funzione*/
 void cancella_contenuto(t_blocco *); 
 
 
 /* segui il percorso
          CICLO(fino a quando altezza<255) cerca il padre e restituisce il nome del figlio,
                                           quindi va bene l'altezza massima della cartella padre di 254
-                                          il figlio avrà altezza 255
+                                          il figlio avrÃ  altezza 255
          c_nome=lettura percorso
                CONTINUA
                        procedere con il percorso
@@ -219,12 +220,12 @@ void cancella_contenuto(t_blocco *);
                               libera l'input
                               return NULL                                        NULL
                SPAZIO
-                       L'input è finito
+                       L'input Ã¨ finito
                        controlli di freespazio
                                  TRUE
                                         SE c_write
                                            FALSE
-                                                non essendo una write l'input è ok
+                                                non essendo una write l'input Ã¨ ok
                                                 return PADRE                     PADRE
                                            TRUE
                                                 manca il contenuto
@@ -232,32 +233,32 @@ void cancella_contenuto(t_blocco *);
                                  VIRGOLETTE
                                         SE c_write
                                            FALSE
-                                                non può esserci una virgoletta in una funzione normale
+                                                non puÃ² esserci una virgoletta in una funzione normale
                                                 pulisci l'input
-                                                return PADRE                     PADRE
+                                                return NULL                      NULL
                                            TRUE
-                                                la sintassi è corretta
+                                                la sintassi Ã¨ corretta
                                                 return PADRE                      PADRE
                                  CONTINUA, SIMBOLI
-                                         non può esserci uno spazio,simboli dentro un percorso
+                                         non puÃ² esserci uno spazio,simboli dentro un percorso
                                          pulisci l'input
                                          return NULL                               NULL
 
                TRUE
                     SE c_write
                        FALSE
-                            non essendo una write l'input è ok
+                            non essendo una write l'input Ã¨ ok
                             return PADRE                                           PADRE
                        TRUE
                            manca il contenuto
                            return NULL                                             NULL
                VUOTOFINALE
-                       errore non è accettata la stringa vuota
+                       errore non Ã¨ accettata la stringa vuota
                VUOTO, VUOTOTRATTO, SIMBOLI, FALSE
                        errore stringa vuota, input scorretti, troppo lungo
                        serve pulire l'input
       FINE CICLO
-      è stata superata l'altezza
+      Ã¨ stata superata l'altezza
       libera spazi
       return NULL
 */    
@@ -270,7 +271,7 @@ create
                    se ci sono problemi stampa "no\n"
       INIZIO
       *altezza=0;
-      c_wrtie=FALSE;
+      c_write=FALSE;
       segui il percorso(*nome,*altezza,*c_write)
       se restituisce NULL ci sono stati problemi scrivi "no"
          se no vuol dire che ho la cartella padre
@@ -282,17 +283,17 @@ controlli crea_file_n(t_file *,char* , unsigned int *);
 
 /*
 create_dir
-      descrizione: crea il file nel percorso inserito in input devo controllare i nomi!
+      descrizione: crea la cartella nel percorso inserito in input devo controllare i nomi!
                    se ci sono problemi stampa "no\n"
       INIZIO
       *altezza=0;
-      c_wrtie=FALSE;
+      c_write=FALSE;
       segui il percorso(*nome,*altezza,*c_write)
       se restituisce NULL ci sono stati problemi scrivi "no"
          se no vuol dire che ho la cartella padre
                se ci sono file con lo stesso nome ERRORE!(prima controlla file, poi cartelle)
                      Se ci sono cartelle con lo stesso nome ERRORE!
-                        se no voglio la posizione della
+                        se no crea la cartella e scrivi "ok"
 */   
 void create_dir (t_cartella *);
 controlli crea_cartella_1(t_cartella *,char* , unsigned int *);    
@@ -320,9 +321,9 @@ controlli input_blocco(char *, unsigned char *);
 /* INPUT_CONTENUTO
         ciclo infinito, per un contenuto infinito ;D
               crea la stringa (Lunghezza della stringa +1 per il \0)
-                   se c'è un errore scrivi no e ritorna FALSE
+                   se c'Ã¨ un errore scrivi no e ritorna FALSE
               c_cont=scrivi il blocco, tendo conto dei caratteri scritti
-              c_cont può essere
+              c_cont puÃ² essere
                      CONTINUA
                              incremento il contatore dei caratteri totali sommando i BLOCCO caratteri
                              creo un nuovo blocco
@@ -335,27 +336,27 @@ controlli input_blocco(char *, unsigned char *);
                                          aumento il contatore di quanti caratteri ho letto
                                          realloco la memoria della stringa a c_car_blocco+1 sempre per il \0
                                      CONTINUA, SIMBOLI, VIRGOLETTE
-                                         non ho un a capo dopo le " quindi l'input è errato
+                                         non ho un a capo dopo le " quindi l'input Ã¨ errato
                                          faccio la free fino all'a capo
                                          ritonro FALSE
                      SIMBOLI
-                            c'è un carattere non valido
+                            c'Ã¨ un carattere non valido
                             libero l'input fino all'a capo
                             ritorno FALSE
                      FALSE
-                          ho già letto a capo
+                          ho giÃ  letto a capo
                           ritorno FALSE
-        se finisco il ciclo è un errore stranissimo
+        se finisco il ciclo Ã¨ un errore stranissimo
         ritorno FALSE
 */
-controlli input_contenuto(t_blocco *, long unsigned int* ,controlli *);
+controlli input_contenuto(t_blocco *, long unsigned int*);
 
 /*
 write
      descrizione: segue il percorso ed entra nel file fa un check di spazi
       INIZIO
       *altezza=0;
-      c_wrtie=FALSE;
+      c_write=FALSE;
       num_caratteri=0;
       segui il percorso(*nome,*altezza,*c_write)
       se restituisce NULL ci sono stati problemi scrivi no
@@ -364,9 +365,9 @@ write
                   a questo punto l'input scrive all'interno del contenuto
                   se c_write==TRUE
                            scrittura nel blocco!!!!!funzione
-                           è finito l'input
+                           Ã¨ finito l'input
                            somma al contatore il contatore interno
-                           se il contatore è 0 FALSE
+                           se il contatore Ã¨ 0 FALSE
                               se no
                      FALSE errore input!
  */
@@ -388,9 +389,9 @@ void read_f(t_cartella *);
 /*
 delete
       descrizione: raggiunge il padre
-                   se è un file restituisci il pointercancella il contenuto
+                   se Ã¨ un file restituisci il pointer, cancella il contenuto
                                          poi il file
-                   se no se è una cartella controlla se non ha figli cancella
+                   se no se Ã¨ una cartella controlla se non ha figli cancella
                                                      se ha figli ERROR
                          se no ERROR
  */
@@ -413,10 +414,10 @@ elimina_tutto
                           riceve la cartella
                           elimina tutti i file:
                                                elimina sempre il primo figlio, quello puntato da padre->ff
-                          fino a quando il numero dei file e/o il ponter di ff è NULL
+                          fino a quando il numero dei file e/o il ponter di ff Ã¨ NULL
                           elimina tutte le cartelle una per una
                                   quando trova una cartella con figli richiama questa funzione e applicala a questa cartella con figli
-                          fino a quando il numero delle cartelle e/o il pointer di fc è NULL
+                          fino a quando il numero delle cartelle e/o il pointer di fc Ã¨ NULL
 
 */
 void elimina_figli(t_cartella *);
@@ -428,10 +429,10 @@ delete_r
 
          procedimento:
                       segui il percorso
-                      se è un file eliminalo easy
-                      se è una cartella, se non ha figli elimina easy
-                                         se ha figli file eliminali tutti, con funzione ricorsiva elimindando sempre il 1°
-                                         se ha figli cartelle ricorsività, sarebbe utile una funzione che si basa ricorsivamente solo sul 1° figlio
+                      se Ã¨ un file eliminalo easy
+                      se Ã¨ una cartella, se non ha figli elimina easy
+                                         se ha figli file eliminali tutti, con funzione ricorsiva elimindando sempre il 1Â°
+                                         se ha figli cartelle ricorsivitÃ , sarebbe utile una funzione che si basa ricorsivamente solo sul 1Â° figlio
 
         */
 
@@ -441,7 +442,7 @@ void delete_r(t_cartella *);
 /* ricerca_figli
 
 
-   parametri: padre è la cartella dove cercare
+   parametri: padre Ã¨ la cartella dove cercare
               nome e lung sono quello che devo cercare
               precedente tine memoria del percorso fino a quel punto
 
@@ -451,18 +452,18 @@ void delete_r(t_cartella *);
              fine ciclo file
 
              controlla le cartelle
-                       se il controllo è SPAZIO paragona il file con la cartella
-                                                se il file è z lo stampa
+                       se il controllo Ã¨ SPAZIO paragona il file con la cartella
+                                                se il file Ã¨ z lo stampa
                                                 controllo TRUE
                                          FALSE controllo il nome della cartella
-                                                se la cartella è quella giusta
+                                                se la cartella Ã¨ quella giusta
                                                    stampa cartella
                                                    controllo TRUE
                        se la cartella ha figli controllali richiamando la funzione ricerca
-                       se il ritorno è TRUE segna  in figli TRUE
+                       se il ritorno Ã¨ TRUE segna  in figli TRUE
              fine ciclo cartella
-             se controllo è SPAZIO stampa il file
-             se figli è TRUE  controllo è TRUE
+             se controllo Ã¨ SPAZIO stampa il file
+             se figli Ã¨ TRUE  controllo Ã¨ TRUE
              ritorna controllo
 
 
@@ -495,12 +496,11 @@ controlli ricerca_figli(t_cartella *, char* , unsigned int *, t_percorso* );
                                  ritorna
           VUOTOFINALE
                      errore stampa no
-                     manca la parola, la stringa vuota non e' accettata
+                     manca la parola, la stringa vuota non Ã¨ accettata
                      ritorna
           TRUE
-              è stato inserito il nome e poi basta
+              Ã¨ stato inserito il nome e poi basta
               CERCA
-              RIORDINA
               STAMPA
 
 
@@ -512,50 +512,50 @@ controlli ricerca_figli(t_cartella *, char* , unsigned int *, t_percorso* );
 */
 void find(t_cartella *);
 
- /*******************************************************************************
-                     Dichiarazione variabili globali
-*******************************************************************************/
-FILE *standardin,*standardout;
+/* 2026: getc restituisce EOF a fine input. Senza un exit finale il programma girava
+   all'infinito: ora la fine dell'input vale come exit. */
+char leggi(void){
+     int c=getc(stdin);
+     if (c==EOF) exit(0);
+     return ((char)c);
+}
 
 /*******************************************************************************
                                    Main
 *******************************************************************************/
 /* MAIN
         crea la stringa per il comando, vari controlli, la cartella radice e la inizzializza
-        sistema gli standard, per fare le prove in locale
         inizia il CICLO INFINITO
                ricevi l'input,
                VUOTO
                         continua a richiedere l'input
                SPAZIO
-                        se è find entra nella find
+                        se Ã¨ find entra nella find
                         se no richiedi una pulizia degli spazi
                               CONTINUA
-                                      c'è uno / quindi è un percorso
+                                      c'Ã¨ uno / quindi Ã¨ un percorso
                                       compara le scritte con i comandi
                                               se non trova riscontri scrivi no
                               TRUE
-                                      se è exit allora exit
+                                      se Ã¨ exit allora exit
                                       se no scrivi no
                               VIRGOLETTE, SIMBOLI
                TRUE
-                        se è exit allora exit
+                        se Ã¨ exit allora exit
                         se no scrivi no
                VUOTOFINALE
-                        semplicemente l'input è sbagliato
+                        semplicemente l'input Ã¨ sbagliato
                         scrive no
                SIMBOLI, FALSE
-                        è richiesta una pulizia dell'input
+                        Ã¨ richiesta una pulizia dell'input
                         scrive no
         FINE CICLO
 
 */
 int main(){
     t_cartella radice;//cartella di partenza
-    char c, comando[11];
+    char comando[11];
     controlli c_com;
-    int i=0,*p;    
-    t_figli provadim;
     
     //crazione cartella di base;
     radice.nom=NULL;
@@ -568,21 +568,14 @@ int main(){
     radice.fc=NULL;
     radice.ff=NULL;
 		
-    standardin=stdin;
-    standardout=stdout;
-//	standardin=fopen("TEST/vines.in","r"); //per testare in locale, si possono utilizzare alnche altri tipi di test inventati
-//	standardout=fopen("output.out","w");   //per vedere l'output e paragonarlo con i file .out
-//	if(!standardin || !standardout) return -1;
-
     while(1){
        c_com=VUOTO;
        while(c_com==VUOTO) c_com=input_comando(comando); //accetta gli spazi iniziali
-      //  fprintf(stdout,"n %d tipo: %s controllo %d\n",i++, comando, c_com);
         if (c_com==SPAZIO){
              if (strcmp(comando,"find")==0){// non posso fare dei controlli, se no rischio ti togliere la prima lettera
                  find(&radice);
              }else{
-                 c_com=free_spazi(); //se ci sono spazi e non è find leggi fino a che non finiscono gli spazi
+                 c_com=free_spazi(); //se ci sono spazi e non Ã¨ find leggi fino a che non finiscono gli spazi
                  if (c_com==CONTINUA){
                      if (strcmp(comando,"create")==0) create(&radice);
                      else if (strcmp(comando,"create_dir")==0) create_dir(&radice);
@@ -592,26 +585,26 @@ int main(){
                      else if (strcmp(comando,"delete_r")==0) delete_r(&radice);
                      else {// non combacia con le funzioni esistenti
                           while (c_com!=TRUE) c_com=free_spazi();
-                          fprintf(standardout,"no\n");
+                          fprintf(stdout,"no\n");
                      };
                  }else if (c_com==TRUE){//C_com==SIMBOLI o FALSE
                        if (strcmp(comando,"exit")==0) exit(0);
-                       else fprintf(standardout,"no\n");
+                       else fprintf(stdout,"no\n");
                  }else {
                        while (c_com!=TRUE) c_com=free_spazi();
-                       fprintf(standardout,"no\n");
+                       fprintf(stdout,"no\n");
                  };
              };
         }else if (c_com==TRUE){
               if (strcmp(comando,"exit")==0) exit(0);
-              else fprintf(standardout,"no\n");
+              else fprintf(stdout,"no\n");
 
         }else if (c_com==VUOTOFINALE){
-              fprintf(standardout,"no\n");
+              fprintf(stdout,"no\n");
 
-        }else {//sono simboli o l'input è più lungo di 11 caratteri
+        }else {//sono simboli o l'input Ã¨ piÃ¹ lungo di 11 caratteri
               while (free_spazi()!=TRUE);//resetta fino all'a capo
-              fprintf(standardout,"no\n");
+              fprintf(stdout,"no\n");
         };
     };//FINE CICLO INFINITO
 }
@@ -622,7 +615,7 @@ int main(){
 controlli free_spazi(){
           char c;
           while(1){
-              c=getc(standardin);
+              c=leggi();
               if (c!=' '){
                  if(c=='/') return (CONTINUA);
                  else if (c=='"') return (VIRGOLETTE);
@@ -636,7 +629,7 @@ controlli input_comando(char *comando){
           char c;
           unsigned int n=0;
           while(n<11){
-              c=getc(standardin);
+              c=leggi();
               if(c=='\n') {
                   if(n==0) return (VUOTOFINALE);
                   else {
@@ -661,7 +654,7 @@ controlli input_percorso(char *nome, unsigned int *n){
           char c;
           (*n)=0;
           while((*n)<=MAXLUNG){
-              c=getc(standardin);
+              c=leggi();
               if (c=='\n'){
                  if((*n)==0) return (VUOTOFINALE);
                  else {
@@ -736,9 +729,7 @@ void cancella_contenuto(t_blocco *blocco){
 t_cartella * segui_p(t_cartella *padre,unsigned char *altezza,char *nome,unsigned int *lung, controlli *c_write){
             controlli c_nome=CONTINUA;
             while ((*altezza)<MAXALT){
-          //      fprintf(standardout,"stampa segui percorso***********************\nnome: %s\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->nom,padre->nf.c+padre->nf.f,padre->nf.c,padre->nf.f,padre->f,padre->fc,padre->ff);
                 c_nome=input_percorso(nome,lung);
-          //      fprintf(standardout,"input stringa: %s\nlunghezza: %u\ncontrollo %d\n",nome,*lung,c_nome);
                 if(c_nome==CONTINUA){
                     (*altezza)++;
                     padre=trova_cartella(padre->fc, nome);
@@ -794,11 +785,11 @@ controlli crea_file_1(t_cartella *padre,char* nome, unsigned int *lung){
         return(TRUE);
 }
 
-controlli crea_file_n(t_file *padre,char* nome, unsigned int *lung){//padre in realtà è il fratello precedente
+controlli crea_file_n(t_file *padre,char* nome, unsigned int *lung){//padre in realtÃ  Ã¨ il fratello precedente
         t_file *file;
         char paragone;
         while (padre!=NULL){
-              //la nuova cartella è l'ultima, la creo
+              //la nuova cartella Ã¨ l'ultima, la creo
            if (padre->f==NULL){
 
                  padre->f= (t_file *) malloc(sizeof(t_file));
@@ -812,7 +803,6 @@ controlli crea_file_n(t_file *padre,char* nome, unsigned int *lung){//padre in r
                  padre->f->nc=0;
                  padre->f->c=NULL;
                  padre->f->f=NULL;
-            //   fprintf(standardout,"stampa cartella appena creata\nnome: %s\nlunghezza nome: %u\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->fc->nom,padre->fc->ln,padre->fc->nf.c+padre->fc->nf.f,padre->fc->nf.c,padre->fc->nf.f,padre->fc->f,padre->fc->fc,padre->fc->ff);
                  return (TRUE);
            }else if((paragone=strcmp(nome,padre->f->nom))<0){
                  file=padre->f;
@@ -828,7 +818,6 @@ controlli crea_file_n(t_file *padre,char* nome, unsigned int *lung){//padre in r
                  padre->f->nc=0;
                  padre->f->c=NULL;
                  padre->f->f=file;
-              // fprintf(standardout,"stampa cartella appena creata\nnome: %s\nlunghezza nome: %u\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->fc->nom,padre->fc->ln,padre->fc->nf.c+padre->fc->nf.f,padre->fc->nf.c,padre->fc->nf.f,padre->fc->f,padre->fc->fc,padre->fc->ff);
                  return (TRUE);
            }else if (paragone==0){
                  return (SIMBOLI);//doppione
@@ -854,19 +843,18 @@ void create(t_cartella *padre){
              if (cartella==NULL){
                  if (padre->nf.f==0){// non ci sono cartelle
                     c_write=crea_file_1(padre,nome,&lung);
-                 }else if ((paragone=strcmp(nome,padre->ff->nom))<0){//la prima cartella è maggiore rispetto all'ordine lessicografico rispetto alla nuova
+                 }else if ((paragone=strcmp(nome,padre->ff->nom))<0){//la prima cartella Ã¨ maggiore rispetto all'ordine lessicografico rispetto alla nuova
                     c_write=crea_file_1(padre,nome,&lung);
                  }else if (paragone>0){//cerco dove inserire la cartella
                     c_write=crea_file_n(padre->ff,nome,&lung);
-                 }else c_write=FALSE;//il file esiste già
+                 }else c_write=FALSE;//il file esiste giÃ 
              }else c_write=FALSE;//il file ha lo stesso nome di una cartella
            }else c_write=FALSE;//superato il limite di figli
          };
-      //   fprintf(standardout,"controllo: %d  ",c_write);
          if (c_write==TRUE){
               padre->nf.f++;
-              fprintf(standardout,"ok\n");
-         }else fprintf(standardout,"no\n");
+              fprintf(stdout,"ok\n");
+         }else fprintf(stdout,"no\n");
          return;
 }
 
@@ -887,15 +875,14 @@ controlli crea_cartella_1(t_cartella *padre,char* nome, unsigned int *lung){
         padre->fc->fc=NULL;
         padre->fc->ff=NULL;
         padre->fc->f=cartella;
-     // fprintf(standardout,"stampa cartella appena creata\nnome: %s\nlunghezza nome: %u\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->fc->nom,padre->fc->ln,padre->fc->nf.c+padre->fc->nf.f,padre->fc->nf.c,padre->fc->nf.f,padre->fc->f,padre->fc->fc,padre->fc->ff);
         return(TRUE);
 }
 
-controlli crea_cartella_n(t_cartella *padre,char* nome, unsigned int *lung){//padre in realtà è il fratello precedente
+controlli crea_cartella_n(t_cartella *padre,char* nome, unsigned int *lung){//padre in realtÃ  Ã¨ il fratello precedente
         t_cartella *cartella;
         int paragone;
         while (padre!=NULL){
-              //la nuova cartella è l'ultima, la creo
+              //la nuova cartella Ã¨ l'ultima, la creo
            if (padre->f==NULL){
 
                  padre->f= (t_cartella *) malloc(sizeof(t_cartella));
@@ -911,7 +898,6 @@ controlli crea_cartella_n(t_cartella *padre,char* nome, unsigned int *lung){//pa
                  padre->f->fc=NULL;
                  padre->f->ff=NULL;
                  padre->f->f=NULL;
-            //   fprintf(standardout,"stampa cartella appena creata\nnome: %s\nlunghezza nome: %u\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->fc->nom,padre->fc->ln,padre->fc->nf.c+padre->fc->nf.f,padre->fc->nf.c,padre->fc->nf.f,padre->fc->f,padre->fc->fc,padre->fc->ff);
                  return (TRUE);
            }else if((paragone=strcmp(nome,padre->f->nom))<0){
                  cartella=padre->f;
@@ -929,7 +915,6 @@ controlli crea_cartella_n(t_cartella *padre,char* nome, unsigned int *lung){//pa
                  padre->f->fc=NULL;
                  padre->f->ff=NULL;
                  padre->f->f=cartella;
-              // fprintf(standardout,"stampa cartella appena creata\nnome: %s\nlunghezza nome: %u\nnumero figli: %d (%d+%d)\npointer fratello: %x\npointer figli cartelle: %x file: %x\n\n",padre->fc->nom,padre->fc->ln,padre->fc->nf.c+padre->fc->nf.f,padre->fc->nf.c,padre->fc->nf.f,padre->fc->f,padre->fc->fc,padre->fc->ff);
                  return (TRUE);
            }else if (paragone==0){
                  return (SIMBOLI);//doppione
@@ -942,10 +927,9 @@ controlli crea_cartella_n(t_cartella *padre,char* nome, unsigned int *lung){//pa
 void create_dir (t_cartella *padre){
          unsigned char altezza=0;
          unsigned int lung;
-         controlli c_write=FALSE;//non è la write
+         controlli c_write=FALSE;//non Ã¨ la write
          char nome[MAXLUNG+1],paragone;//il +1 serve per il \0
          t_file *file;
-     //    fprintf(standardout,"_______________________________________________________________________________\n");
          padre=segui_p(padre,&altezza,nome,&lung,&c_write);
 
          if (padre==NULL){
@@ -960,19 +944,18 @@ void create_dir (t_cartella *padre){
 
                     c_write=crea_cartella_1(padre,nome,&lung);
 
-                 }else if ((paragone=strcmp(nome,padre->fc->nom))<0){//la prima cartella è maggiore rispetto all'ordine lessicografico rispetto alla nuova
+                 }else if ((paragone=strcmp(nome,padre->fc->nom))<0){//la prima cartella Ã¨ maggiore rispetto all'ordine lessicografico rispetto alla nuova
                     c_write=crea_cartella_1(padre,nome,&lung);
                  }else if (paragone>0){
                     c_write=crea_cartella_n(padre->fc,nome,&lung);
-                 }else c_write=FALSE;//la cartella esiste già
+                 }else c_write=FALSE;//la cartella esiste giÃ 
              }else c_write=FALSE;//esiste un file con quel nome
            }else c_write=FALSE;//troppi figli
          };
-   //      fprintf(standardout,"controllo: %d  ",c_write);
          if (c_write==TRUE){
               padre->nf.c++;
-              fprintf(standardout,"ok\n");
-         }else fprintf(standardout,"no\n");
+              fprintf(stdout,"ok\n");
+         }else fprintf(stdout,"no\n");
          return;
 }
 
@@ -980,8 +963,7 @@ controlli input_blocco(char *contenuto, unsigned char *n){
           char c;
           (*n)=0;
           while((*n)<BLOCCO){
-              c=getc(standardin);
-            //  fprintf(standardout,"input : %c\n",c);
+              c=leggi();
               if(c=='"') {
                     contenuto[(*n)]='\0';
                     return(VIRGOLETTE);//bisogno di free
@@ -991,27 +973,26 @@ controlli input_blocco(char *contenuto, unsigned char *n){
               }else if(c=='\n') return(FALSE);//input errato
               else return (SIMBOLI);// input errato, con bisogno di free
           };
-          contenuto[(*n)]='\0';// al posto 256° mette il segno di fine stringa
+          contenuto[(*n)]='\0';// al posto 256Â° mette il segno di fine stringa
           return (CONTINUA);// superato il limite di 255
 }
 
-controlli input_contenuto(t_blocco *blocco, long unsigned int* n_caratteri,controlli *c_write){
+controlli input_contenuto(t_blocco *blocco, long unsigned int* n_caratteri){
           unsigned char n_car_blocco=0;
           controlli c_cont;
           while(1){
               n_car_blocco=0;
               blocco->con=(char*) malloc ((BLOCCO+1)*sizeof(char));
               if(blocco->con==NULL){
-                  fprintf(standardout,"no\n");
+                  fprintf(stdout,"no\n");
                   return(FALSE);
               };
               c_cont=input_blocco(blocco->con,&n_car_blocco);
-          //    fprintf(stdout,"Parte blocco: %s\nNumero caratteri: %d\nControllo: %d",blocco->con,n_car_blocco,c_cont);
               if (c_cont==CONTINUA){//non ho raggiunto le " ma la fine del blocco
                  (*n_caratteri)= (*n_caratteri)+BLOCCO;
                  blocco->next=(t_blocco*) malloc(sizeof(t_blocco));
                  if( blocco->next==NULL){
-                     fprintf(standardout,"no\n");
+                     fprintf(stdout,"no\n");
                      return(FALSE);
                  };
                  blocco=blocco->next;
@@ -1019,7 +1000,7 @@ controlli input_contenuto(t_blocco *blocco, long unsigned int* n_caratteri,contr
                  blocco->next=NULL;
               }else if(c_cont==VIRGOLETTE){
                     c_cont=free_spazi();
-                    if (c_cont==TRUE){//dopo le virgolette c'è un a capo
+                    if (c_cont==TRUE){//dopo le virgolette c'Ã¨ un a capo
                         (*n_caratteri)= (*n_caratteri)+n_car_blocco;
                         blocco->con=(char*) realloc (blocco->con,(n_car_blocco+1)*sizeof(char));
                         return (TRUE);
@@ -1030,9 +1011,9 @@ controlli input_contenuto(t_blocco *blocco, long unsigned int* n_caratteri,contr
               }else if(c_cont==SIMBOLI){//ho bisogno di una pulizia
                              while(free_spazi()!=TRUE);
                              return (FALSE);
-              }else return(FALSE);//l'utlimo caso è obbligato ad essere \n che quindi è un errore prima delle "
+              }else return(FALSE);//l'utlimo caso Ã¨ obbligato ad essere \n che quindi Ã¨ un errore prima delle "
           };
-          fprintf(standardout,"no\n");  //in teoria non raggiunge mai questa stringa
+          fprintf(stdout,"no\n");  //in teoria non raggiunge mai questa stringa
           return(FALSE);
 }
 
@@ -1048,27 +1029,27 @@ void write_f (t_cartella *padre){
          t_blocco *new_blocco;
          padre=segui_p(padre,&altezza,nome,&lung,&c_write);
          if (padre==NULL){
-            fprintf(standardout,"no\n");
+            fprintf(stdout,"no\n");
             return;
          }else{
              file=trova_file(padre->ff,nome);
              if (file==NULL){
-                fprintf(standardout,"no\n");
-                c_write=FALSE; //non è stato trovato il file quindi devo liberare l'input
+                fprintf(stdout,"no\n");
+                c_write=FALSE; //non Ã¨ stato trovato il file quindi devo liberare l'input
                 while(c_write!=TRUE) c_write=free_spazi();
                 return;
              }else {
                  new_blocco=(t_blocco *)malloc(sizeof(t_blocco));
                  new_blocco->con=NULL;
                  new_blocco->next=NULL;
-                 c_write=input_contenuto(new_blocco,&n_caratteri,&c_write);//c_write assume un altro significato
+                 c_write=input_contenuto(new_blocco,&n_caratteri);//c_write assume un altro significato
                  if(c_write==TRUE){
                      cancella_contenuto(file->c);
                      file->c=new_blocco;
-                     fprintf(standardout,"ok %lu\n",n_caratteri);
+                     fprintf(stdout,"ok %lu\n",n_caratteri);
                      return;
                  }else if(c_write==FALSE){
-                         fprintf(standardout,"no\n");
+                         fprintf(stdout,"no\n");
                          cancella_contenuto(new_blocco);
                          return;
                  };
@@ -1088,48 +1069,46 @@ void read_f(t_cartella *padre){
      t_blocco *blocco;
      padre=segui_p(padre,&altezza,nome,&lung,&c_write);
      if (padre==NULL){
-         fprintf(standardout,"no\n");
+         fprintf(stdout,"no\n");
          return;
      }else{
           file=trova_file(padre->ff,nome);
           if (file==NULL){
-             fprintf(standardout,"no\n");
+             fprintf(stdout,"no\n");
              return;
           }else {
-                fprintf(standardout,"contenuto ");
+                fprintf(stdout,"contenuto ");
                 blocco=file->c;
                 while(blocco!=NULL){
-                    fprintf(standardout,"%s",blocco->con);
+                    fprintf(stdout,"%s",blocco->con);
                     blocco=blocco->next;
                 }
-                fprintf(standardout,"\n");
+                fprintf(stdout,"\n");
           };
      };
 }
 
 controlli elimina_file(t_cartella *padre, char *nome){
           t_file *file,*fratello;
-          if(strcmp(padre->ff->nom,nome)==0){ // il file da cancellare è il primo figlio!
+          if(strcmp(padre->ff->nom,nome)==0){ // il file da cancellare Ã¨ il primo figlio!
                padre->nf.f--;
-               file=padre->ff;  //file è il file da eliminare, memorizzo il suo poniter
+               file=padre->ff;  //file Ã¨ il file da eliminare, memorizzo il suo poniter
                padre->ff=file->f;// assegno al padre il pointer al fratello di file
-               //il file non ha più "legami" compromettenti
+               //il file non ha piÃ¹ "legami" compromettenti
                cancella_contenuto(file->c);//libera la memoria del contenuto del file
                //libera la memoria di tutto il file
-               //printf("file eliminato: %s\n",file->nom);
                free(file->nom);
                free(file);
                return (TRUE);
              }else{
                  fratello=trova_fratello_f(padre->ff,nome);
-                 if (fratello!=NULL){//il file da cancellare è nell'elenco dei fratelli
+                 if (fratello!=NULL){//il file da cancellare Ã¨ nell'elenco dei fratelli
                        padre->nf.f--;
-                       file=fratello->f;  //file è il file da eliminare, memorizzo il suo poniter
+                       file=fratello->f;  //file Ã¨ il file da eliminare, memorizzo il suo poniter
                        fratello->f=file->f;// assegno al padre il pointer al fratello di file
-                       //il file non ha più "legami" compromettenti
+                       //il file non ha piÃ¹ "legami" compromettenti
                        cancella_contenuto(file->c);//libera la memoria del contenuto del file
                        //libera la memoria di tutto il file
-                       //printf("file eliminato: %s\n",file->nom);
                        free(file->nom);
                        free(file);
                        return (TRUE);
@@ -1141,31 +1120,29 @@ controlli elimina_file(t_cartella *padre, char *nome){
 
 controlli elimina_cartella(t_cartella *padre, char *nome){
           t_cartella *cartella;
-          if (strcmp(padre->fc->nom,nome)==0){// la cartella da cancellare è il primo figlio!
+          if (strcmp(padre->fc->nom,nome)==0){// la cartella da cancellare Ã¨ il primo figlio!
                    if ((padre->fc->nf.c+padre->fc->nf.f)==0){
                      padre->nf.c--;
-                     cartella=padre->fc;  //cartella è la cartella da eliminare, memorizzo il suo poniter
+                     cartella=padre->fc;  //cartella Ã¨ la cartella da eliminare, memorizzo il suo poniter
                      padre->fc=cartella->f;// assegno al padre il pointer al fratello di cartella
-                     //la cartella non ha più "legami" compromettenti
-                     //libera la memoria di tutto il file
-                     //printf("cartella eliminata: %s\n",cartella->nom);
+                     //la cartella non ha piÃ¹ "legami" compromettenti
+                     //libera la memoria di tutta la cartella
                      free(cartella->nom);
                      free(cartella);
 
                      return (TRUE);
-                   }else{// la cartella non può essere eliminata, perchè ha dei figli
+                   }else{// la cartella non puÃ² essere eliminata, perchÃ¨ ha dei figli
                      return (FALSE);
                    };
                 }else{
                     cartella=trova_fratello_c(padre->fc,nome);
-                    if( cartella!=NULL){//il file da cancellare è nell'elenco dei fratelli
+                    if( cartella!=NULL){//il file da cancellare Ã¨ nell'elenco dei fratelli
                         if ((cartella->f->nf.c+cartella->f->nf.f)==0){
-                           padre->nf.c--;//il pointer padre non mi serve più, cambio il suo scopo
-                           padre=cartella->f;  //padre è la cartella da eliminare, memorizzo il suo poniter
+                           padre->nf.c--;//il pointer padre non mi serve piÃ¹, cambio il suo scopo
+                           padre=cartella->f;  //padre Ã¨ la cartella da eliminare, memorizzo il suo poniter
                            cartella->f=padre->f;// assegno al fratello di cartella il pointer del fratello di padre
-                           //la cartella, padre, non ha più "legami" compromettenti
+                           //la cartella, padre, non ha piÃ¹ "legami" compromettenti
                            //libera la memoria di padre
-                           //printf("cartella eliminata: %s\n",cartella->nom);
                            free(padre->nom);
                            free(padre);
                            return (TRUE);
@@ -1182,13 +1159,11 @@ void elimina_figli(t_cartella *padre){
 
           while (padre->ff!=NULL){ //ci sono file, bisogna eliminarli
                padre->nf.f--;
-               file=padre->ff;  //file è il file da eliminare, memorizzo il suo poniter
+               file=padre->ff;  //file Ã¨ il file da eliminare, memorizzo il suo poniter
                padre->ff=file->f;// assegno al padre il pointer al fratello di file
-              // fprintf(standardout,"file eliminato: %s\n",file->nom);
 
-               //il file non ha più "legami" compromettenti
+               //il file non ha piÃ¹ "legami" compromettenti
                cancella_contenuto(file->c);//libera la memoria del contenuto del file
-               //printf("file eliminato: %s\n",file->nom);
                //libera la memoria di tutto il file
                free(file->nom);
                free(file);
@@ -1198,15 +1173,13 @@ void elimina_figli(t_cartella *padre){
                 if((padre->fc->nf.c+padre->fc->nf.f)!=0) elimina_figli(padre->fc);
                 //figli eliminati
                 padre->nf.c--;
-                cartella=padre->fc;  //cartella è la cartella da eliminare, memorizzo il suo poniter
+                cartella=padre->fc;  //cartella Ã¨ la cartella da eliminare, memorizzo il suo poniter
                 padre->fc=cartella->f;// assegno al padre il pointer al fratello di cartella
-                //la cartella non ha più "legami" compromettenti
-              //  fprintf(standardout,"cartella eliminata: %s\n",cartella->nom);
+                //la cartella non ha piÃ¹ "legami" compromettenti
                 //libera la memoria di tutta la cartella
                 free(cartella->nom);
                 free(cartella);
           };
-          //printf("eliminati tutti i figli\n");
           return;
 }
 
@@ -1220,24 +1193,24 @@ void deletes(t_cartella *padre){
 
      padre=segui_p(padre,&altezza,nome,&lung,&c_write);
      if (padre==NULL){
-         fprintf(standardout,"no\n");
+         fprintf(stdout,"no\n");
          return;
      }else{
          if(padre->ff!=NULL){// ci sono dei file controlliamoli
              c_write=elimina_file(padre,nome);
              if (c_write==TRUE){
-                fprintf(standardout,"ok\n");
+                fprintf(stdout,"ok\n");
                 return;
              };
          };//potrebbe essere tra le cartelle
          if (padre->fc!=NULL){// ci sono delle cartelle, controlliamole
              c_write=elimina_cartella(padre,nome);
              if (c_write==TRUE){
-                fprintf(standardout,"ok\n");
+                fprintf(stdout,"ok\n");
                 return;
              };
          }; //non ci sono neanche delle cartelle
-         fprintf(standardout,"no\n");
+         fprintf(stdout,"no\n");
          return;
      };
 }
@@ -1251,61 +1224,55 @@ void delete_r(t_cartella *padre){
      //variabili per leggere il contenuto
      t_cartella *cartella;
      padre=segui_p(padre,&altezza,nome,&lung,&c_write);
-     //printf("nome padre: %s\n",padre->nom);
      if (padre==NULL){
-         fprintf(standardout,"no\n");
+         fprintf(stdout,"no\n");
          return;
      }else{
          if(padre->ff!=NULL){// la risorsa potrebbe essere un file quindi
              c_write=elimina_file(padre,nome);
              if (c_write==TRUE){
-                fprintf(standardout,"ok\n");
+                fprintf(stdout,"ok\n");
                 return;
              };
          };
          //la risorsa potrebbe essere una cartella
          if (padre->fc!=NULL){// ci sono delle cartelle, controlliamole
-            //printf("inizia ricerca\n");
             if (strcmp(padre->fc->nom,nome)==0){
-               //printf("eliminazione del prima cartella figlio\n");
                if((padre->fc->nf.c+padre->fc->nf.f)!=0) {
                    elimina_figli(padre->fc);
                };
-               //printf("figli della cartella %s sono stati eliminati\n",padre->fc->nom);
                padre->nf.c--;
-               cartella=padre->fc;  //cartella è la cartella da eliminare, memorizzo il suo poniter
+               cartella=padre->fc;  //cartella Ã¨ la cartella da eliminare, memorizzo il suo poniter
                padre->fc=cartella->f;// assegno al padre il pointer al fratello di cartella
-               //la cartella non ha più "legami" compromettenti
-               //lbera la memoria di tutta la cartella
+               //la cartella non ha piÃ¹ "legami" compromettenti
+               //libera la memoria di tutta la cartella
                free(cartella->nom);
                free(cartella);
-               fprintf(standardout,"ok\n");
+               fprintf(stdout,"ok\n");
                return;
             }else{
                 cartella=trova_fratello_c(padre->fc,nome);//
                 if ( cartella==NULL){
-                  fprintf(standardout,"no\n");
+                  fprintf(stdout,"no\n");
                    return;
                 }else{
-                    //printf("entra nell'eliminazione\n");
                     if((cartella->f->nf.c+cartella->f->nf.f)!=0) {
                         elimina_figli(cartella->f);
                     };
-                    //printf("figli della cartella %s sono stati eliminati\n",cartella->f->nom);
-                    padre->nf.c--; //padre non mi serve più
+                    padre->nf.c--; //padre non mi serve piÃ¹
                     padre=cartella;
-                    cartella=cartella->f;  //cartella è la cartella da eliminare, memorizzo il suo poniter
+                    cartella=cartella->f;  //cartella Ã¨ la cartella da eliminare, memorizzo il suo poniter
                     padre->f=cartella->f;// assegno al padre il pointer al fratello di cartella
-                    //la cartella non ha più "legami" compromettenti
+                    //la cartella non ha piÃ¹ "legami" compromettenti
                     //libera la memoria di tutta la cartella
                     free(cartella->nom);
                     free(cartella);
-                    fprintf(standardout,"ok\n");
+                    fprintf(stdout,"ok\n");
                     return;
                 };
             };
          }; //non ci sono neanche delle cartelle
-         fprintf(standardout,"no\n");
+         fprintf(stdout,"no\n");
          return;
      };
 }
@@ -1320,31 +1287,30 @@ controlli ricerca_figli(t_cartella *padre, char* nome, unsigned int *lung, t_per
           cartella=padre->fc;
 
           precedente->next=(t_percorso *) malloc(sizeof(t_percorso));
-          precedente->next->p=(char *) malloc ((precedente->lp+(unsigned int)MAXLUNG) * sizeof(char));  //lo creo grande abbastanza da contenere qualsiasi nome
+          precedente->next->p=(char *) malloc ((precedente->lp+(unsigned int)MAXLUNG+1) * sizeof(char));  //lo creo grande abbastanza da contenere qualsiasi nome (2026: +1, mancava un byte per i nomi di 255 caratteri)
           strcpy(precedente->next->p,precedente->p);
-       //   fprintf(standardout,"\n\ncerca in cartella %s\nil percorso ricevuto e %s\nQuello attuale %s\n",padre->nom,precedente->p,attuale->p);
 
-          while (beccato==FALSE && file!=NULL){ //se non è stato trovato un file ed esiste controlla il nome
+          while (beccato==FALSE && file!=NULL){ //se non Ã¨ stato trovato un file ed esiste controlla il nome
                 if(strcmp(file->nom,nome)==0) beccato=SPAZIO; //trovato il file con il nome uguale
                 else file=file->f; //scalamento file
           };
 
           while (cartella!=NULL){//se ha figli cerco all'interno della cartella
-                if (beccato==SPAZIO){// se non c'erano file che combaciavano
-                    //Se il nome del file è più piccolo del nome della cartella
+                if (beccato==SPAZIO){// se un file combacia
+                    //Se il nome del file Ã¨ piÃ¹ piccolo del nome della cartella
                     if(strcmp(nome,cartella->nom)<0){
-                          fprintf(standardout,"ok %s%s\n",precedente->p,nome);
+                          fprintf(stdout,"ok %s%s\n",precedente->p,nome);
                           beccato=TRUE;
                     };
                 }else if(beccato==FALSE){
                       if(strcmp(nome,cartella->nom)==0){
-                          fprintf(standardout,"ok %s%s\n",precedente->p,cartella->nom);
+                          fprintf(stdout,"ok %s%s\n",precedente->p,cartella->nom);
                           beccato=TRUE;
                       };
                 };
                 if((cartella->nf.c+cartella->nf.f)!=0) {
                     //cambio solo la parte di stringa della cartella
-                    strcpy((precedente->next->p+precedente->lp-1),cartella->nom); //scrivo dopo tutto il percorso precedente subito dopo / così sovrascrivo su \0
+                    strcpy((precedente->next->p+precedente->lp-1),cartella->nom); //scrivo dopo tutto il percorso precedente subito dopo / cosÃ¬ sovrascrivo su \0
                     strcat(precedente->next->p,"/");// avendo sovrascritto su \0 mi manca un carattere che lo occupo con lo /
                     precedente->next->lp=precedente->lp+cartella->ln;
                     if ((ricerca_figli(cartella,nome,lung,precedente->next))==TRUE) figli=TRUE;
@@ -1354,14 +1320,14 @@ controlli ricerca_figli(t_cartella *padre, char* nome, unsigned int *lung, t_per
                 cartella=cartella->f;//scalamento al fratello
           };
           if(beccato==SPAZIO){// se ho fatto il controllo con tutte le cartelle e non mi ha ancora scritto il file, scrivilo adesso
-              fprintf(standardout,"ok %s%s\n",precedente->p,nome);
+              fprintf(stdout,"ok %s%s\n",precedente->p,nome);
               beccato=TRUE;
           };
-          if (figli==TRUE) beccato=figli;// se il controllore figli è vero, anche beccato è vero
-          //precedente->next non mi serve più quindi devo liberare lo spazio
+          if (figli==TRUE) beccato=figli;// se il controllore figli Ã¨ vero, anche beccato Ã¨ vero
+          //precedente->next non mi serve piÃ¹ quindi devo liberare lo spazio
           free(precedente->next->p);
           free(precedente->next);
-          //libero precedente->next che non mi serve più, tengo pulita la memoria
+          //libero precedente->next che non mi serve piÃ¹, tengo pulita la memoria
           return(beccato);
 }
 
@@ -1369,23 +1335,22 @@ void find(t_cartella *padre){
      char *nome;
      unsigned int lung=0;
      controlli c_nome=VUOTO;
-     t_percorso path;
+     t_percorso path = {NULL, 0, NULL}; // 2026: inizializzato, il free(path.p) qui sotto gira anche con un nome non valido
 
 
      //allocazione in memoria
      nome=(char*) malloc((MAXLUNG+1)*sizeof(char));
      if(nome==NULL){
-        fprintf(standardout,"no\n");
+        fprintf(stdout,"no\n");
         return;
      };
      //input togliendo gli spazi iniziali e finali
      while (c_nome==VUOTO) c_nome=input_percorso(nome,&lung);
      if (c_nome==SPAZIO) c_nome=free_spazi();
 
-     //riallocazione della memoria per il nome, in lung c'è già lo spazio per il \0
-     nome=(char*) realloc(nome,(lung)*sizeof(char));//sistemo la lunghezza del nome da cercare
+     //riallocazione della memoria per il nome, in lung c'Ã¨ giÃ  lo spazio per il \0
+     if (lung>0) nome=(char*) realloc(nome,(lung)*sizeof(char));//sistemo la lunghezza del nome da cercare (2026: con lung=0 era un realloc di 0 byte)
 
-   //   fprintf(standardout,"nome: %s\nlunghezza %d\ncontrollo %d\n",nome,lung,c_nome);
      if (c_nome==TRUE){
         //istruzione corretta quindi posso cercare
         //creazione del percorso
@@ -1396,13 +1361,13 @@ void find(t_cartella *padre){
         strcpy(path.p,padre->nom);
 
         //RICERCA TRA TUTTE LE CARTELLE
-        c_nome=ricerca_figli(padre,nome,&lung,&path); //non mi interessa memorizzare l'ultimo pacchetto, forse per il riordino è carino come idea
-        if (c_nome==FALSE) fprintf(standardout,"no\n");
+        c_nome=ricerca_figli(padre,nome,&lung,&path); //non mi interessa memorizzare l'ultimo pacchetto, forse per il riordino Ã¨ carino come idea
+        if (c_nome==FALSE) fprintf(stdout,"no\n");
      }else if (c_nome==VUOTOFINALE){
-           fprintf(standardout,"no\n");
+           fprintf(stdout,"no\n");
      }else {
            while (free_spazi()!=TRUE);
-           fprintf(standardout,"no\n");
+           fprintf(stdout,"no\n");
      };
      //libero il contenuto di path e il nome
      free(path.p);

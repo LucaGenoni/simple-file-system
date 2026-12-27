@@ -1,0 +1,77 @@
+/* The shared theme (base/tema.css) comes first; this file holds what is
+   specific to this page: a dark terminal and the tree it fills. */
+
+:root {
+  --accent: #0b5583;
+  --folder: #e9b44c;
+  --screen: #14181c;
+  --screen-ink: #e8edf1;
+  --screen-dim: #98a5b0;
+}
+
+.setup { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .75rem; border-top: 2px solid var(--ink); }
+.versions { display: flex; margin: 0 .75rem 0 0; padding: 0; border: 1px solid var(--ink); }
+.versions label { position: relative; }
+.versions input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.versions span { display: block; padding: 0 1rem; line-height: 2.125rem; font-weight: 600; }
+.versions input:checked + span { background: var(--ink); color: var(--paper); }
+.versions input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Terminal and tree, side by side and equally tall. */
+.stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); margin-top: .75rem; border: 1px solid var(--ink); }
+.console { display: flex; flex-direction: column; height: 34rem; background: var(--screen); color: var(--screen-ink); font-family: var(--mono); }
+.memory { height: 34rem; overflow: auto; padding: 1rem; background: var(--panel); }
+.memory h2 { margin: 0 0 .75rem; padding: 0; border: 0; font-size: 1rem; }
+@media (max-width: 820px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .console { height: 26rem; }
+  .memory { height: auto; max-height: 26rem; }
+}
+
+.transcript { flex: 1; overflow-y: auto; padding: 1rem; font-size: .9375rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.transcript .cmd { margin-top: .5rem; }
+.transcript .cmd::before { content: "> "; color: var(--screen-dim); }
+.transcript .ans.ok { color: #7fd1a0; }
+.transcript .ans.no { color: #ff9b85; }
+.transcript .why { color: #ffc9bb; font-family: var(--sans); }
+.transcript .info { color: var(--screen-dim); font-family: var(--sans); }
+
+.prompt { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid #3a444d; }
+.prompt input { flex: 1; min-width: 0; padding: 0 .5rem; background: transparent; border-color: #5d6a75; color: inherit; font-family: var(--mono); }
+.prompt input::placeholder { color: var(--screen-dim); }
+.prompt button.primary { background: var(--screen-ink); border-color: var(--screen-ink); color: var(--screen); }
+.suggest { display: flex; flex-wrap: wrap; gap: .25rem; max-height: 6rem; overflow-y: auto; padding: 0 1rem .75rem; }
+.suggest:empty { display: none; }
+.suggest button { min-height: 1.75rem; max-width: 100%; background: transparent; border-color: #5d6a75; font-size: .8125rem; overflow-wrap: anywhere; text-align: left; }
+.suggest button:hover { background: #2a323a; }
+.console :focus-visible { outline-color: #8cc8ee; }
+button:disabled { opacity: .6; cursor: default; }
+
+/* The tree: a line down from every folder, manila folders, white files. */
+.tree, .tree ul { margin: 0; padding: 0; list-style: none; }
+.tree ul { margin-left: .75rem; padding-left: .75rem; border-left: 1px solid var(--rule); }
+.tree-row { display: flex; align-items: center; gap: .25rem; min-height: 2rem; }
+.tree-row.changed { background: #e3eef5; }
+.tree-row.failed { background: #fbe5df; }
+.tree-toggle { flex: none; width: 1.5rem; min-height: 1.5rem; padding: 0; border: 0; background: none; color: var(--muted); font-family: var(--mono); }
+.tree-name { flex: none; display: flex; align-items: center; gap: .5rem; max-width: 70%; min-height: 1.75rem; padding: 0 .25rem; border: 0; background: none; font-family: var(--mono); font-size: .9375rem; text-align: left; overflow-wrap: anywhere; }
+.tree-name:hover { text-decoration: underline; background: none; }
+.icon { flex: none; width: 1.125rem; height: 1.125rem; fill: #fff; stroke: var(--ink); stroke-linejoin: round; }
+.icon.folder { fill: var(--folder); }
+.tree-content { min-width: 0; overflow: hidden; color: var(--muted); font-size: .875rem; text-overflow: ellipsis; white-space: nowrap; }
+.tree-count { margin: .75rem 0 0; color: var(--muted); font-size: .875rem; }
+
+.commands { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0 2rem; margin: 0 0 1rem; }
+.commands div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.5rem; border-bottom: 1px solid var(--rule); }
+.commands button { min-height: 2rem; padding: 0; border: 0; background: none; color: var(--accent); font-family: var(--mono); font-size: .9375rem; text-align: left; text-decoration: underline; text-underline-offset: .2em; }
+.commands dd { margin: 0; font-size: .875rem; color: var(--muted); text-align: right; }
+@media (max-width: 420px) { .commands { grid-template-columns: minmax(0, 1fr); } }
+
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 4rem; }
+.results h3 { margin-top: 1rem; }
+.bars { margin: 0; }
+.bars div { margin-bottom: 1.25rem; }
+.bars dt { margin-bottom: .25rem; }
+.bars dd { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; align-items: center; gap: .75rem; margin: 0 0 .125rem; font-family: var(--mono); font-size: .875rem; }
+.bar { display: block; width: var(--w); height: 1rem; background: var(--ink); }
+.bar.new { background: var(--accent); }
